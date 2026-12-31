@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>小方桌翻台大作战</title>
+<style>
+  :root{
+    --cream:#F8EEDC;
+    --cream2:#F2DFC4;
+    --wood:#8B5E3C;
+    --brick:#C1583A;
+    --green:#2F5D50;
+    --amber:#E8B04B;
+    --ink:#3B2C22;
+    --muted:#8A7663;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    background:
+      radial-gradient(circle at 18% 8%, #FFF6E8 0%, rgba(255,246,232,0) 46%),
+      radial-gradient(circle at 85% 92%, #EFDAC0 0%, rgba(239,218,192,0) 52%),
+      var(--cream);
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    color:var(--ink);
+    display:flex;align-items:center;justify-content:center;
+    padding:18px;
+  }
+  .app{width:min(580px,100%)}
+
+  /* ---------- 顶部信息 ---------- */
+  .brand{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:14px;gap:10px}
+  .brand h1{
+    font-size:26px;line-height:1.15;letter-spacing:.5px;font-weight:800;
+    font-family:"Songti SC","STSong","SimSun",serif;
+  }
+  .brand h1 span{color:var(--brick)}
+  .brand p{font-size:12px;color:var(--muted);letter-spacing:1px;margin-top:4px}
+
+  .hud{display:flex;gap:8px;flex-wrap:wrap}
+  .pill{
+    background:#FFFBF2;
+    border:1.5px solid #E7D6BC;
+    border-radius:14px;
+    padding:7px 12px;
+    font-size:14px;font-weight:700;
+    display:flex;align-items:center;gap:6px;
+    box-shadow:0 2px 0 #E7D6BC;
+    white-space:nowrap;
+  }
+  .pill b{font-variant-numeric:tabular-nums}
+  .pill.hearts b{color:var(--brick)}
+
+  /* ---------- 桌面 ---------- */
+  .board{
+    margin-top:14px;
+    position:relative;
+    background:
+      linear-gradient(180deg,#EFE0C6 0%, #E6D2B2 100%);
+    border:2px solid #D9C1A0;
+    border-radius:24px;
+    padding:14px;
+    box-shadow:0 14px 28px -14px rgba(89,60,36,.55), inset 0 2px 0 #FFF7EA;
+    overflow:hidden;
+  }
+  .board::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:radial-gradient(#00000010 1px, transparent 1px);
+    background-size:14px 14px;opacity:.5;
+  }
+  .tables{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:12px;
+    position:relative;z-index:1;
+  }
+
+  .table{
+    appearance:none;border:none;background:none;padding:0;cursor:pointer;
+    position:relative;
+    aspect-ratio:1/1.06;
+    border-radius:18px;
+    background:linear-gradient(165deg,#FFFDF7 0%,#F6E9D4 100%);
+    border:2px solid #E3D0B4;
+    box-shadow:0 4px 0 #DEC9AB, 0 8px 16px -10px rgba(89,60,36,.5);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    transition:transform .08s ease, box-shadow .12s ease, background .2s;
+    overflow:hidden;
+  }
+  .table:active{transform:translateY(3px);box-shadow:0 1px 0 #DEC9AB}
+  .table.empty{opacity:.55}
+  .table.empty .slot{color:#BFAE95;font-size:13px;letter-spacing:2px}
+  .table.hot{
+    background:linear-gradient(165deg,#FFF3D9 0%,#FBE0B4 100%);
+    border-color:var(--amber);
+    box-shadow:0 4px 0 #D9A240, 0 10px 20px -10px rgba(217,162,64,.7);
+  }
+  .table.danger{border-color:#E06A4E;animation:shake .28s infinite}
+  @keyframes shake{
+    0%,100%{transform:translateX(0)}
+    25%{transform:translateX(-2px)}
+    75%{transform:translateX(2px)}
+  }
+
+  .dish{font-size:30px;line-height:1;margin-bottom:2px}
+  .dname{font-size:12px;font-weight:700;color:var(--wood);margin-bottom:6px}
+  .empty .dish{opacity:.35}
+
+  .patience{
+    width:76%;height:7px;border-radius:99px;background:#E7D5B9;overflow:hidden;
+  }
+  .patience i{
+    display:block;height:100%;width:100%;
+    background:linear-gradient(90deg,#69A88C,#2F5D50);
+    transition:background .2s;
+  }
+  .patience i.warn{background:linear-gradient(90deg,#E8B04B,#C98C2E)}
+  .patience i.bad{background:linear-gradient(90deg,#E06A4E,#B03E24)}
+
+  .pop{
+    position:absolute;top:12%;left:50%;transform:translateX(-50%);
+    font-weight:900;font-size:16px;pointer-events:none;
+    animation:popUp .72s ease-out forwards;z-index:5;
+    text-shadow:0 1px 0 #fff;
+  }
+  .pop.good{color:var(--green)}
+  .pop.bad{color:var(--brick)}
+  @keyframes popUp{
+    0%{opacity:0;transform:translate(-50%,8px) scale(.6)}
+    25%{opacity:1;transform:translate(-50%,-4px) scale(1.1)}
+    100%{opacity:0;transform:translate(-50%,-40px) scale(1)}
+  }
+
+  .combo{
+    position:absolute;right:14px;bottom:12px;z-index:3;
+    font-weight:900;font-size:13px;color:var(--brick);
+    background:#FFF7E6;border:1.5px dashed #E0B07A;border-radius:12px;
+    padding:4px 9px;opacity:0;transition:opacity .2s;
+  }
+  .combo.show{opacity:1}
+
+  /* ---------- 遮罩层 ---------- */
+  .overlay{
+    position:fixed;inset:0;z-index:50;
+    background:rgba(59,44,34,.42);
+    backdrop-filter:blur(3px);
+    display:flex;align-items:center;justify-content:center;
+    padding:20px;
+  }
+  .overlay.hide{display:none}
+  .card{
+    width:min(400px,100%);
+    background:#FFFCF5;
+    border:2px solid #E7D6BC;
+    border-radius:24px;
+    padding:26px 22px 22px;
+    text-align:center;
+    box-shadow:0 24px 50px -20px rgba(59,44,34,.6);
+  }
+  .card .icon{font-size:44px;line-height:1}
+  .card h2{
+    font-size:22px;margin:10px 0 6px;font-weight:800;
+    font-family:"Songti SC","STSong","SimSun",serif;
+  }
+  .card .sub{font-size:13px;color:var(--muted);line-height:1.7}
+  .card .rules{
+    text-align:left;font-size:13px;color:#5C4A3B;line-height:1.95;
+    background:#FDF4E4;border:1px dashed #E3CBA8;border-radius:14px;
+    padding:12px 14px;margin:14px 0 16px;
+  }
+  .card .rules b{color:var(--brick)}
+  .btn{
+    appearance:none;border:none;cursor:pointer;
+    width:100%;padding:14px;border-radius:16px;
+    font-size:16px;font-weight:800;letter-spacing:1px;
+    color:#FFF9EE;background:linear-gradient(180deg,#C8603F,#A9482C);
+    box-shadow:0 4px 0 #8C3A22;
+    transition:transform .08s, box-shadow .08s;
+  }
+  .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #8C3A22}
+  .score-box{display:flex;gap:10px;margin:14px 0 4px}
+  .score-box div{
+    flex:1;background:#FDF4E4;border:1px solid #E3CBA8;border-radius:14px;padding:10px;
+  }
+  .score-box span{display:block;font-size:12px;color:var(--muted)}
+  .score-box strong{font-size:20px;color:var(--brick);font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="brand">
+    <div>
+      <h1>小方桌<span>翻台</span>大作战</h1>
+      <p>上菜要快 · 客人不等</p>
+    </div>
+    <div class="hud">
+      <div class="pill">💰 <b id="coin">0</b></div>
+      <div class="pill">⭐ <b id="score">0</b></div>
+      <div class="pill hearts">❤️ <b id="lives">3</b></div>
+    </div>
+  </div>
+
+  <div class="board">
+    <div class="tables" id="tables"></div>
+    <div class="combo" id="combo">连击 x2</div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="card" id="card">
+    <div class="icon">🍗</div>
+    <h2>开张啦</h2>
+    <div class="sub">六张小方桌，客人源源不断</div>
+    <div class="rules">
+      <b>怎么玩：</b>客人坐下后会点一道菜，出现在桌上的就是"要出的餐"。<br>
+      <b>点一下那张桌子</b>＝把这单送出去，立刻进账。<br>
+      桌上那条绿条是客人的耐心，<b>变黄变红就要快</b>；<br>
+      耐心清零＝客人走了，<b>掉一颗心</b>，掉光就打烊。
+    </div>
+    <button class="btn" id="startBtn">开始营业</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var FOODS = [
+    { icon:"🍗", name:"地锅鸡", price:18 },
+    { icon:"🦢", name:"干锅鹅", price:22 },
+    { icon:"🥬", name:"时令菜", price:8 },
+    { icon:"🍜", name:"手工面", price:10 },
+    { icon:"🍺", name:"冰啤酒", price:6 }
+  ];
+
+  var TABLE_COUNT = 6;
+  var BASE_PATIENCE = 5.6;   // 客人耐心（秒）
+  var BASE_SPAWN = 1.15;     // 出客间隔（秒）
+
+  var el = {
+    tables: document.getElementById("tables"),
+    coin: document.getElementById("coin"),
+    score: document.getElementById("score"),
+    lives: document.getElementById("lives"),
+    overlay: document.getElementById("overlay"),
+    card: document.getElementById("card"),
+    combo: document.getElementById("combo")
+  };
+
+  var state = null;
+  var nodes = [];
+  var rafId = null;
+  var lastTime = 0;
+
+  /* ---------- 建桌 ---------- */
+  function buildTables(){
+    el.tables.innerHTML = "";
+    nodes = [];
+    for (var i = 0; i < TABLE_COUNT; i++){
+      var btn = document.createElement("button");
+      btn.className = "table empty";
+      btn.type = "button";
+      btn.dataset.index = String(i);
+      btn.innerHTML =
+        '<div class="slot dish">空桌</div>' +
+        '<div class="dname">&nbsp;</div>' +
+        '<div class="patience"><i></i></div>';
+      btn.addEventListener("click", onTableClick);
+      el.tables.appendChild(btn);
+      nodes.push({
+        root: btn,
+        dish: btn.querySelector(".dish"),
+        name: btn.querySelector(".dname"),
+        bar: btn.querySelector(".patience i")
+      });
+    }
+  }
+
+  /* ---------- 新局 ---------- */
+  function newGame(){
+    state = {
+      running: false,
+      coin: 0,
+      score: 0,
+      lives: 3,
+      served: 0,
+      combo: 0,
+      level: 1,
+      spawnTimer: 0.5,
+      tables: []
+    };
+    for (var i = 0; i < TABLE_COUNT; i++){
+      state.tables.push({ busy:false, food:null, patience:0, max:0 });
+    }
+    renderHud();
+    resetBoard();
+  }
+
+  function resetBoard(){
+    for (var i = 0; i < TABLE_COUNT; i++) paintEmpty(i);
+  }
+
+  function paintEmpty(i){
+    var n = nodes[i];
+    n.root.className = "table empty";
+    n.dish.textContent = "空桌";
+    n.name.innerHTML = "&nbsp;";
+    n.bar.style.width = "100%";
+    n.bar.className = "";
+  }
+
+  /* ---------- 出客 ---------- */
+  function patienceOfLevel(){
+    return Math.max(2.3, BASE_PATIENCE - (state.level - 1) * 0.32);
+  }
+  function spawnGapOfLevel(){
+    return Math.max(0.48, BASE_SPAWN - (state.level - 1) * 0.07);
+  }
+
+  function spawn(){
+    var free = [];
+    for (var i = 0; i < TABLE_COUNT; i++){
+      if (!state.tables[i].busy) free.push(i);
+    }
+    if (!free.length) return;
+    var idx = free[Math.floor(Math.random() * free.length)];
+    var food = FOODS[Math.floor(Math.random() * FOODS.length)];
+    var p = patienceOfLevel();
+
+    var t = state.tables[idx];
+    t.busy = true;
+    t.food = food;
+    t.patience = p;
+    t.max = p;
+
+    var n = nodes[idx];
+    n.root.className = "table hot";
+    n.dish.textContent = food.icon;
+    n.name.textContent = food.name;
+    n.bar.style.width = "100%";
+    n.bar.className = "";
+  }
+
+  /* ---------- 上菜 ---------- */
+  function onTableClick(e){
+    if (!state || !state.running) return;
+    var idx = Number(e.currentTarget.dataset.index);
+    var t = state.tables[idx];
+    if (!t.busy) return;   // 空桌不扣分，鼓励瞎点试探
+
+    var bonus = 10 + (state.level - 1) * 2;
+    state.score += bonus;
+    state.coin += t.food.price;
+    state.served++;
+    state.combo++;
+
+    popup(idx, "+" + bonus, "good");
+
+    t.busy = false;
+    t.food = null;
+    paintEmpty(idx);
+    renderHud();
+    showCombo();
+
+    if (state.served % 6 === 0){
+      state.level++;
+    }
+  }
+
+  /* ---------- 超时 ---------- */
+  function timeout(idx){
+    var t = state.tables[idx];
+    t.busy = false;
+    t.food = null;
+    paintEmpty(idx);
+
+    state.combo = 0;
+    hideCombo();
+    state.lives--;
+    popup(idx, "客走了", "bad");
+    renderHud();
+
+    if (state.lives <= 0) gameOver();
+  }
+
+  /* ---------- 动画小气泡 ---------- */
+  function popup(idx, text, type){
+    var root = nodes[idx].root;
+    var d = document.createElement("div");
+    d.className = "pop " + type;
+    d.textContent = text;
+    root.appendChild(d);
+    setTimeout(function(){ if (d.parentNode) d.parentNode.removeChild(d); }, 760);
+  }
+
+  function showCombo(){
+    if (state.combo >= 2){
+      el.combo.textContent = "连击 x" + state.combo;
+      el.combo.classList.add("show");
+    }
+  }
+  function hideCombo(){ el.combo.classList.remove("show"); }
+
+  /* ---------- HUD ---------- */
+  function renderHud(){
+    el.coin.textContent = state.coin;
+    el.score.textContent = state.score;
+    el.lives.textContent = state.lives;
+  }
+
+  /* ---------- 主循环 ---------- */
+  function loop(now){
+    if (!state.running) return;
+    var dt = Math.min((now - lastTime) / 1000, 0.1);
+    lastTime = now;
+
+    state.spawnTimer -= dt;
+    if (state.spawnTimer <= 0){
+      spawn();
+      state.spawnTimer = spawnGapOfLevel();
+    }
+
+    for (var i = 0; i < TABLE_COUNT; i++){
+      var t = state.tables[i];
+      if (!t.busy) continue;
+      t.patience -= dt;
+      if (t.patience <= 0){
+        timeout(i);
+        if (!state.running) return;
+      } else {
+        var ratio = t.patience / t.max;
+        var bar = nodes[i].bar;
+        bar.style.width = (ratio * 100).toFixed(1) + "%";
+        bar.className = ratio > 0.55 ? "" : (ratio > 0.25 ? "warn" : "bad");
+        nodes[i].root.classList.toggle("danger", ratio <= 0.25);
+      }
+    }
+
+    rafId = requestAnimationFrame(loop);
+  }
+
+  /* ---------- 开始 / 结束 ---------- */
+  function startGame(){
+    newGame();
+    el.overlay.classList.add("hide");
+    state.running = true;
+    lastTime = performance.now();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function gameOver(){
+    state.running = false;
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = null;
+    hideCombo();
+    showOverCard();
+  }
+
+  function showOverCard(){
+    el.card.innerHTML =
+      '<div class="icon">🌙</div>' +
+      '<h2>打烊了</h2>' +
+      '<div class="sub">今天翻台 ' + state.served + ' 桌</div>' +
+      '<div class="score-box">' +
+        '<div><span>营业额</span><strong>' + state.coin + '</strong></div>' +
+        '<div><span>得分</span><strong>' + state.score + '</strong></div>' +
+      '</div>' +
+      '<button class="btn" id="againBtn">再开一局</button>';
+    el.overlay.classList.remove("hide");
+    document.getElementById("againBtn").addEventListener("click", startGame);
+  }
+
+  /* ---------- 绑定 ---------- */
+  document.getElementById("startBtn").addEventListener("click", startGame);
+
+  buildTables();
+  newGame();
+})();
+</script>
+</body>
+</html>
