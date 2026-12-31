@@ -78,6 +78,7 @@
 
   .table{
     appearance:none;border:none;background:none;padding:0;cursor:pointer;
+    touch-action:manipulation;user-select:none;
     position:relative;
     aspect-ratio:1/1.06;
     border-radius:18px;
@@ -185,6 +186,35 @@
   }
   .score-box span{display:block;font-size:12px;color:var(--muted)}
   .score-box strong{font-size:20px;color:var(--brick);font-variant-numeric:tabular-nums}
+  /* ---------- 关卡标签 ---------- */
+  .lv{
+    position:absolute;left:14px;top:12px;z-index:3;
+    font-size:12px;font-weight:800;color:var(--wood);
+    background:#FFF7E6;border:1.5px solid #E3CBA8;border-radius:10px;
+    padding:3px 8px;letter-spacing:.5px;
+  }
+
+  /* ---------- 小屏适配 ---------- */
+  @media (max-width:430px){
+    body{padding:10px}
+    .brand h1{font-size:21px}
+    .pill{padding:6px 9px;font-size:13px;border-radius:12px;gap:4px}
+    .board{padding:10px;border-radius:20px}
+    .tables{gap:8px}
+    .dish{font-size:24px}
+    .dname{font-size:11px;margin-bottom:4px}
+    .patience{height:6px}
+    .card{padding:20px 16px 18px}
+    .card h2{font-size:19px}
+    .score-box strong{font-size:17px}
+  }
+  @media (max-height:640px){
+    .brand p{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .table.danger{animation:none}
+    .pop{animation-duration:.4s}
+  }
 </style>
 </head>
 <body>
@@ -203,6 +233,7 @@
   </div>
 
   <div class="board">
+    <div class="lv" id="lv">第 1 关</div>
     <div class="tables" id="tables"></div>
     <div class="combo" id="combo">连击 x2</div>
   </div>
@@ -245,6 +276,7 @@
     score: document.getElementById("score"),
     lives: document.getElementById("lives"),
     best: document.getElementById("best"),
+    lv: document.getElementById("lv"),
     overlay: document.getElementById("overlay"),
     card: document.getElementById("card"),
     combo: document.getElementById("combo")
@@ -433,6 +465,7 @@
     el.score.textContent = state.score;
     el.lives.textContent = state.lives;
     el.best.textContent = best;
+    el.lv.textContent = "第 " + state.level + " 关";
   }
 
   /* ---------- 主循环 ---------- */
