@@ -73,6 +73,7 @@
     display:grid;
     grid-template-columns:repeat(3,1fr);
     gap:12px;
+    margin-top:24px;
     position:relative;z-index:1;
   }
 
@@ -81,6 +82,7 @@
     touch-action:manipulation;user-select:none;
     position:relative;
     aspect-ratio:1/1.06;
+    align-self:start;
     border-radius:18px;
     background:linear-gradient(165deg,#FFFDF7 0%,#F6E9D4 100%);
     border:2px solid #E3D0B4;
@@ -90,8 +92,13 @@
     overflow:hidden;
   }
   .table:active{transform:translateY(3px);box-shadow:0 1px 0 #DEC9AB}
-  .table.empty{opacity:.55}
-  .table.empty .slot{color:#BFAE95;font-size:13px;letter-spacing:2px}
+  .table.empty{
+    background:linear-gradient(165deg,#FAF1E0 0%,#EFE0C8 100%);
+    border-color:#E7D6BC;
+    box-shadow:0 3px 0 #E2D1B6;
+  }
+  .table.empty .slot{color:#BFA98C;font-size:13px;letter-spacing:2px}
+  .table.empty .patience{opacity:0}
   .table.hot{
     background:linear-gradient(165deg,#FFF3D9 0%,#FBE0B4 100%);
     border-color:var(--amber);
