@@ -198,6 +198,7 @@
       <div class="pill">💰 <b id="coin">0</b></div>
       <div class="pill">⭐ <b id="score">0</b></div>
       <div class="pill hearts">❤️ <b id="lives">3</b></div>
+      <div class="pill">🏆 <b id="best">0</b></div>
     </div>
   </div>
 
@@ -243,6 +244,7 @@
     coin: document.getElementById("coin"),
     score: document.getElementById("score"),
     lives: document.getElementById("lives"),
+    best: document.getElementById("best"),
     overlay: document.getElementById("overlay"),
     card: document.getElementById("card"),
     combo: document.getElementById("combo")
@@ -275,6 +277,24 @@
         bar: btn.querySelector(".patience i")
       });
     }
+  }
+
+  /* ---------- 最高分（本地存档） ---------- */
+  var BEST_KEY = "fanzhuo_best_v1";
+  var best = 0;
+
+  function loadBest(){
+    try { best = Number(localStorage.getItem(BEST_KEY)) || 0; } catch (e) { best = 0; }
+    el.best.textContent = best;
+  }
+
+  function saveBest(){
+    if (state.score > best){
+      best = state.score;
+      try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {}
+      return true;
+    }
+    return false;
   }
 
   /* ---------- 新局 ---------- */
@@ -349,13 +369,18 @@
     var t = state.tables[idx];
     if (!t.busy) return;   // 空桌不扣分，鼓励瞎点试探
 
-    var bonus = 10 + (state.level - 1) * 2;
+    // 连击加成：每多连一单多 15%，封顶 x2.35
+    var mult = 1 + Math.min(state.combo, 9) * 0.15;
+    var bonus = Math.round((10 + (state.level - 1) * 2) * mult);
     state.score += bonus;
     state.coin += t.food.price;
     state.served++;
     state.combo++;
 
     popup(idx, "+" + bonus, "good");
+    if (state.combo >= 3 && state.combo % 3 === 0){
+      popup(idx, "连击 x" + state.combo, "good");
+    }
 
     t.busy = false;
     t.food = null;
@@ -407,6 +432,7 @@
     el.coin.textContent = state.coin;
     el.score.textContent = state.score;
     el.lives.textContent = state.lives;
+    el.best.textContent = best;
   }
 
   /* ---------- 主循环 ---------- */
@@ -458,13 +484,15 @@
   }
 
   function showOverCard(){
+    var isNewRecord = saveBest();
     el.card.innerHTML =
-      '<div class="icon">🌙</div>' +
-      '<h2>打烊了</h2>' +
+      '<div class="icon">' + (isNewRecord ? "🏆" : "🌙") + '</div>' +
+      '<h2>' + (isNewRecord ? "新纪录！" : "打烊了") + '</h2>' +
       '<div class="sub">今天翻台 ' + state.served + ' 桌</div>' +
       '<div class="score-box">' +
         '<div><span>营业额</span><strong>' + state.coin + '</strong></div>' +
         '<div><span>得分</span><strong>' + state.score + '</strong></div>' +
+        '<div><span>最高分</span><strong>' + best + '</strong></div>' +
       '</div>' +
       '<button class="btn" id="againBtn">再开一局</button>';
     el.overlay.classList.remove("hide");
@@ -475,6 +503,7 @@
   document.getElementById("startBtn").addEventListener("click", startGame);
 
   buildTables();
+  loadBest();
   newGame();
 })();
 </script>
